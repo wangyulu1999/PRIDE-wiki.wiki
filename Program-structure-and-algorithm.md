@@ -2,7 +2,8 @@
 
 PRIDE PPP-AR software runs according the structure shown in Figure 1, the process procedures are divided into three modules, least-squares estimator and integer ambiguity resolution in addition to a data preparation and pre-processing module. The first part, data preparation and pre-processing, prepare table file and precise products for following data process. The ***spp*** (standard point positioning) module will be used in this part to calculate the prior positions of station. The function of ***sp3orb*** (SP3 orbit) is to transform SP3 orbit into a self-defined binary format. Then, the software can efficiently access the precise orbit products. If multipath correction is performed, mhm will generate the corresponding "mhm-file” to provide multipath correction values in the least-squares section. In least-squares estimator part, ***tedit*** is used to make data tentative pre-processing and generate “log-file” to record the RINEX (The Receiver Independent Exchange Format) health diagnosis information. Once got the “log-file”, ***lsq*** (least-square adjustment) module can realize parameter estimation and output results. Then used ***redig*** (a posteriori residual diagnosis) module, the residuals can be processed and new “log-file” can be generated. By the iteration of ***lsq*** and ***redig***, data cleaning is completed. If ambiguity is not fixed, the ambiguity-float solution can be obtained. Otherwise, the module named **arsig** (ambiguity resolution at a single receiver) will be used to realize wide-lane and narrow-lane ambiguities resolution. In the next round ***lsq*** processing, these integer ambiguities will be introduced as hard constraints to achieve ambiguity-fixed solutions.
 
-![Figure 1](.\images\image9.jpg)
+![image9](https://github.com/user-attachments/assets/7a04da58-0ad3-4d4e-8753-185dd6a49852)
+
 
 Figure 1 Program structure of PRIDE PPP-AR
 
@@ -18,7 +19,7 @@ The functions and usages of each module of PRIDE PPP-AR are shown below.
   spp -elev 10 -trop saas -ts ${ts} -te ${te} -ti ${interval} ${rinexobs} ${rinexnav}
   ```
 
-  ②K/P Mode:
+  ② K/P Mode:
 
   ```shell
   spp -elev 10 -trop saas -ts ${ts} -te ${te} -ti ${interval} -o kin_${ydoy_s[0]}${ydoy_s[1]}_${site} ${rinexobs} ${rinexnav}
@@ -391,7 +392,7 @@ There are two methods for tide correction calculation in the software. One is th
 
 The software currently uses the multipath hemispherical map to compensate multipath delay, which is mainly divided into two parts: first, check whether the header information of the “res-file” used for modeling meets the requirements, then obtain the signal frequency of each constellation and determine whether it belongs to overlap-frequency signal, and then divide the satellite residuals into a 360 ° × 90 ° grid according to azimuth and elevation angles. Next, calculate the average and standard deviation of each 1 °× 1 ° grid, and perform quality control to eliminate errors. Finally, calculate the RMS and mean STD of the entire model as the model indicator output.
 
-![image10](.\images\image10.jpg)
+![image10](https://github.com/user-attachments/assets/16c4fb48-ad19-4d5d-b48c-2ad36ebe7d90)
 
 Figure 2 ***mhm*** algorithm flow.
 
@@ -399,7 +400,7 @@ Figure 2 ***mhm*** algorithm flow.
 
 As the data pre-processing module of PRIDE PPP-AR, ***tedit*** is mainly used to check the original observation file and detect the cycle slips and outliers. The main process can be divided into two parts: firstly, check the original observation file and construct the test volume, then identify the outliers in the test volume to determine whether the cycle slips occurs. Finally, the check information is output to the log-file. The data processing flow is shown in the figure below
 
-![image11](.\images\image11.png)
+![image11](https://github.com/user-attachments/assets/8c1a410a-6eb8-49f3-a4f3-2c4684897943)
 
 Figure 3 ***tedit*** algorithm flow. (The light blue columns indicate the constructed test volume; the blue line indicates the input of each test volume; the black dashed line indicates the running process controlled by the ***pdp3*** script and the process is performed only once; SDBS indicates the single difference between satellites)
 
@@ -408,19 +409,23 @@ Figure 3 ***tedit*** algorithm flow. (The light blue columns indicate the constr
    Read the original dual-frequency observations on an epoch-by-epoch basis. Calculate satellite elevation, distance between station and satellite, and satellite clock error based on the broadcast ephemeris. Then construct the geometry-free combination $L_G=\frac{L_1-L_2}{\lambda_2-\lambda_1}$. In this process, the $L_G$  is initially checked for ionospheric anomalies and cycle slips are detected. Then remove data based on data availability and satellite elevation, etc.
 
    Due to the instability of the receiver clock, the receiver clock error needs to be checked in advance, including the clock jump detection and gross error rejection. Construct the receiver clock jump test volume as follows:
-$$
+
+   $$
    \begin{cases}
    R_{i,k}=\left(P_{i,k}-P_{i,k-1}\right)-({L}_{i,k}-L_{i,k-1}) \tag{1}
    \end{cases}
-$$
+   $$
+
    where, $i=1, 2$ denotes the frequency number; $k$ and $k-1$ denotes the adjacent non-rejected current and previous epochs. The magnitude of the clock jump check for all satellites in the current epoch is used to determine whether a receiver clock jump occurs in that epoch, and if it exists, the receiver clock jump correction is calculated to the original observation and recorded for subsequent data processing.
 
    The receiver clock error check is required in S/F mode. The receiver clock error test volume is constructed in the following form:
-$$
+
+   $$
    \begin{cases}
    \bar P_{0,k}=P_{0,k}-(\rho-c\mathrm{\Delta}T^s) \tag{2}
    \end{cases}
-$$
+   $$
+
    where, $\rho$ and $\mathrm{\Delta}T^s$ are the distance between station and satellite and the satellite clock error calculated based on the broadcast ephemeris, respectively. This test volume eliminates the geometric distance, satellite clock error, and ionospheric delay, and leaves only the receiver clock error and multi-path effects for pseudo-range, and is therefore used to check for gross error in the receiver clock error. The weighted mean value of this test volume is obtained by median-based robust estimation and compared with a given threshold value to locate and reject the gross error in receiver clock error.
 
    The M-W combination and the phase ionosphere-free combination are constructed, and the cycle slips are initially detected based on the change rate of the M-W combination of adjacent epoch. Based on the results of the above data rejection and cycle slips detection, short piece of data or big gap of adjacent non-rejected ephemerides are identified and marked for subsequent examination.
@@ -430,11 +435,13 @@ $$
    The ***pdp3*** script passes different control parameters to ***tedit*** according to the positioning mode, and different combinations of methods are used in ***tedit*** for data preprocessing, with only SDBS polynomial fit in S/F mode, and only M-W combination tests in K mode.
 
    For the SDBS polynomial fit, the fitted values are chosen from the difference between the epoch results to facilitate better positioning of the cycle slips and gross error. The process is mainly divided into two parts: firstly, we fit each satellite LG combination, calculate its fitted residuals and RMS(Root Mean Square), mark the satellites that cannot be successfully fitted, count the number of available epoch for each satellite in the fitted arc, and take the satellite with the highest number of available epoch as the reference satellite. Next, the SDBS fitting term is constructed as follows:
+
    $$
    \begin{cases}
    L_{c,k}=\left(L_{0,k}^{si}-\left(\rho^{si}-c\mathrm{\Delta}T^{si}\right)\right)-(L_{0,k}^{sr}-(\rho^{sr}-c\mathrm{\Delta}T^{sr})) \tag{3}
    \end{cases}
    $$
+
    where, $si$ and $sr$ indicates the current satellite and the reference satellite, respectively. The test volume eliminates the effects of receiver clock error, satellite clock error and geometric distance, leaving only tropospheric delay, ambiguity, multi-path effect and observation noise, etc. The difference between the epoch can eliminate ambiguity and weaken tropospheric delay. The residuals and RMS are calculated by fitting the difference between the epoch results, and the residuals are used to determine whether the cycle slip occurs and mark it. Finally, the fitting results are statistically calculated: (1) to determine whether the current satellite has a cycle slip based on the LC combination SDBS fitting results; (2) to determine whether the reference satellite has a cycle slip based on the LG combination fitting results and the LC combination fitting results.
 
    When testing the M-W combination, the mean and variance of the M-W combination are calculated recursively, and the M-W combination is marked according to the magnitude of the difference between the current epoch and the mean. ***tedit*** also has a polynomial fitting process for the LG combination to determine whether a cycle slip has occurred according to the fitting residuals and RMS, which is not used at present.
@@ -445,7 +452,7 @@ $$
 
 ***lsq*** is based on the generalized least squares principle of the parameter elimination-recovery method for parameter estimation. As shown in the figure below, the data processing process can be divided into three parts: (1) initialization, obtaining configuration information, variable assignment, and the number of statistical parameters; (2) construction of the function model, constructing the parity mathematical model and filling the matrix by epoch, eliminating process parameters (such as receiver clock error) and state parameters (ambiguity parameters) in this process and compressing the normal equation matrix as needed; (3) adjustment, adjustment for the non-eliminated parameters, recovering the eliminated parameters and calculating the residuals, and inputting the results to different result files
 
-![image13](.\images\image13.png)
+![image13](https://github.com/user-attachments/assets/084451bb-f281-46bf-85a9-68b10252f3ad)
 
 Figure 4 ***lsq*** algorithm flow. (The dashed box part is executed only when the ambiguity parameters is eliminated)
 
@@ -462,6 +469,7 @@ Figure 4 ***lsq*** algorithm flow. (The dashed box part is executed only when th
    N_{b,b}=diag([P_x\ P_yP_z···0]) \tag{4}
    \end{cases}
    $$
+
    where the ambiguity parameter part will be filled later.
 
 2. Constructing the adjustment functional model
@@ -471,11 +479,13 @@ Figure 4 ***lsq*** algorithm flow. (The dashed box part is executed only when th
    The functional model corresponding to the original observation equation is established based on the satellite constellation selected in the configuration file and existing in the observation file, including the design matrix, OMC (Observed minus calculated) and the weights corresponding to the observations. In this process, the correction of each systematic error is carried out, and the calculated receiver clock error is used as the initial value of the receiver clock error parameter. The functional model of the ionosphere-free observation equation is constructed based on the functional model of the original observation equation, and the M-W combination is composed to calculate the initial value of the wide lane ambiguity, and then calculate the initial value of the ionosphere-free combination ambiguity. Calculate the elements of the normal equation matrix and fill them into the upper triangular matrix, and calculate the OMC weighted sum of squares in the functional model of the ionosphere-free combination for calculating the residual sum of squares.
 
    The state equation in the PPP is extended with the virtual observation equation as in equation $(5)$, where the state vector is the process parameter.
-$$
+   
+   $$
    \begin{cases}
    V=X_k-\mathrm{\Phi}X_{k-1}+\omega_k,P_w) \tag{5}
    \end{cases}
-$$
+   $$
+
    The process parameters of the previous epoch are eliminated, and the information related to the process parameters of the current epoch is added to the estimator according to the state equation. If the integer ambiguity resolution method is the rounding method, the ambiguity parameter needs to be eliminated. If the ***lsq*** is performed after ***arsig***, the SDBS ambiguity “cst_” file generated in ***arsig*** is read and appended to the estimator as a strong constraint. 
 
 3. Adjustment
@@ -488,7 +498,7 @@ $$
 
 ***redig*** performs residual editing based on the “log_” file generated in ***tedit*** and the “res_” file generated in ***lsq***, deletes the gross error and detects the residual small cycle slips, and its data processing flow is shown in Figure 5.
 
-![image14](.\images\image14.png)
+![image14](https://github.com/user-attachments/assets/4e9e658c-0813-459d-8188-04d4d08cc89c)
 
 Figure 5 ***redig*** algorithm flow. The black dashed line indicates that the process is executed only once
 
@@ -500,7 +510,7 @@ After the initialization is finished, the residuals are edited satellite by sate
 
 *arsig* uses SDBS to eliminate the hardware delay at the receiver and resolution integer ambiguity for the wide lane and narrow lane, where the wide lane ambiguity is fixed by rounding, and the narrow lane ambiguity can be fixed by the same rounding method when the data processing period is long, otherwise it should be fixed by the LAMBDA method. Its data processing flow is shown in Figure 6.
 
-![image15](.\images\image15.png)
+![image15](https://github.com/user-attachments/assets/a6ef27fc-9ce4-4ac2-a2e9-ac23fe57c5c4)
 
 Figure 6. ***arsig*** algorithm flow. ZD indicates the zero difference
 
